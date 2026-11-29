@@ -1,29 +1,35 @@
-**Personal Finance Tracker**
+# Personal Finance Tracker
 
-A Python CLI tool that reads bank transactions from a CSV file and generates a financial report showing income, expenses, category breakdown, and savings.
+A Python CLI tool that reads bank transactions from a CSV file and generates a financial report showing income, expenses, category breakdown, and net savings.
 
-**What It Does:**
+## What It Does
 
-Reads transactions from a CSV file
+- Reads transactions from `transactions.csv`
+- Separates income and expenses (a category of `income` is money in, everything else is an expense)
+- Groups expenses by category with percentage share
+- Finds the biggest spending category
+- Prints the report and saves it to `report.txt`
 
-Separates income and expenses
+## CSV format
 
-Groups expenses by category
+The script expects a `transactions.csv` next to it with this header:
 
-Calculates percentage of each category
+```csv
+date,description,amount,category
+2025-01-02,Supermarket,450000,groceries
+2025-01-03,Salary,8000000,income
+```
 
-Finds the biggest spending category
+Amounts can be integers or decimals (`450000.50` works). Malformed rows are skipped with a warning instead of crashing.
 
-Generates a text report
+## How to Run
 
-
-**How to Run**
-
-**1. Clone this repo:**
-
-git clone https://github.com/NimaAmirnejad/personal-finance-tracker.git
-cd finance-tracker
-
-**2. Run the tracker:**
-
+```bash
+git clone https://github.com/NimaAmirnejad/Personal-Finacne-Tracker.git
+cd Personal-Finacne-Tracker
 python tracker.py
+```
+
+Requires Python 3.8+ (standard library only).
+
+`report.txt` is generated output and is gitignored — it will appear after the first run.

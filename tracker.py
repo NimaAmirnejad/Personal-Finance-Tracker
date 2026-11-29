@@ -1,70 +1,82 @@
 import csv
+import os
 
-income = []
-expenses = []
+CSV_FILE = "transactions.csv"
+REPORT_FILE = "report.txt"
 
-with open("transactions.csv") as file:
-    reader = csv.DictReader(file)
-    for row in reader:
-        amount = int(row["amount"])
-        row["amount"] = amount
 
-        if row["category"] == "income":
-            income.append(row)
+def load_transactions(path):
+    """Read transactions from a CSV file, skipping malformed rows."""
+    transactions = []
+    with open(path, newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        for row in reader:
+            try:
+                row["amount"] = float(row["amount"])
+            except (TypeError, ValueError):
+                print(f"Skipping malformed row: {row}")
+                continue
+            transactions.append(row)
+    return transactions
+
+
+def build_report(transactions):
+    """Build the financial report as a list of lines."""
+    total_income = 0.0
+    total_expenses = 0.0
+    category_totals = {}
+
+    for item in transactions:
+        category = item["category"].strip().lower()
+        if category == "income":
+            total_income += item["amount"]
         else:
-            expenses.append(row)
+            total_expenses += item["amount"]
+            category_totals[category] = category_totals.get(category, 0.0) + item["amount"]
 
-total_income = 0
-for item in income:
-    total_income += item["amount"]
+    savings = total_income - total_expenses
 
-total_expenses = 0
-for item in expenses:
-    total_expenses += item["amount"]
+    lines = [
+        "FINANCIAL REPORT",
+        "=" * 30,
+        "",
+        f"Total Income:    {total_income:,.2f}",
+        f"Total Expenses:  {total_expenses:,.2f}",
+        f"Net Savings:     {savings:,.2f}",
+        "",
+        "EXPENSES BY CATEGORY",
+    ]
 
-savings = total_income - total_expenses
-
-category_totals = {}
-
-for item in expenses:
-    cat = item["category"]
-    if cat not in category_totals:
-        category_totals[cat] = 0
-    category_totals[cat] += item["amount"]
-
-print(f"Total Income:    {total_income}")
-print(f"Total Expenses:  {total_expenses}")
-print(f"Net Savings:     {savings}")
-print()
-
-print("=== EXPENSES BY CATEGORY ===")
-for cat, total in category_totals.items():
-    print(f"  {cat}: {total}")
-
-most_expensive = max(category_totals, key=category_totals.get)
-
-print()
-print(f"Biggest expense category: {most_expensive} ({category_totals[most_expensive]})")
-
-print()
-print("=== EXPENSE BREAKDOWN (%) ===")
-for cat, total in category_totals.items():
-    percent = (total / total_expenses) * 100
-    print(f"  {cat}: {percent:.1f}%")
-
-
-with open("report.txt", "w") as f:
-    f.write("FINANCIAL REPORT\n")
-    f.write("=" * 30 + "\n\n")
-    f.write(f"Total Income:    {total_income}\n")
-    f.write(f"Total Expenses:  {total_expenses}\n")
-    f.write(f"Net Savings:     {savings}\n\n")
-
-    f.write("EXPENSES BY CATEGORY\n")
     for cat, total in category_totals.items():
-        percent = (total / total_expenses) * 100
-        f.write(f"  {cat}: {total} ({percent:.1f}%)\n")
+        share = (total / total_expenses * 100) if total_expenses else 0.0
+        lines.append(f"  {cat}: {total:,.2f} ({share:.1f}%)")
 
-    f.write(f"\nBiggest category: {most_expensive}\n")
+    if category_totals:
+        biggest = max(category_totals, key=category_totals.get)
+        lines.append("")
+        lines.append(f"Biggest category: {biggest} ({category_totals[biggest]:,.2f})")
 
-print("\nReport saved to report.txt")
+    return lines
+
+
+def main():
+    if not os.path.exists(CSV_FILE):
+        raise SystemExit(f"Input file not found: {CSV_FILE}")
+
+    transactions = load_transactions(CSV_FILE)
+    if not transactions:
+        raise SystemExit("No valid transactions found - nothing to report.")
+
+    lines = build_report(transactions)
+    report = "\n".join(lines)
+
+    print(report)
+
+    with open(REPORT_FILE, "w", encoding="utf-8") as f:
+        f.write(report + "\n")
+
+    print(f"\nReport saved to {REPORT_FILE}")
+
+
+if __name__ == "__main__":
+    main()

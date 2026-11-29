@@ -1,0 +1,6 @@
+# Generated report
+report.txt
+
+__pycache__/
+*.pyc
+.env
